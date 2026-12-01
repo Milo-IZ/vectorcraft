@@ -33,15 +33,18 @@ use super::{BodyKind, VectorcraftApp, Win};
 // PLAN: `anchors` takes `tool_points` because the Curvature tool's own points come from `session.overlays`, which only `show` may call (`&mut app`).
 
 /// The anchor square's side at Selection & Anchor Display › Size 3, the default, in points.
-const ANCHOR_AT_DEFAULT_SIZE: f32 = 5.0;
+/// Local personal preference: reduced by 55% from upstream's 5.0 pt.
+const ANCHOR_AT_DEFAULT_SIZE: f32 = 2.25;
+/// Point delta per step of Selection & Anchor Display › Size (1–7).
+const ANCHOR_SIZE_STEP: f32 = 0.45;
 /// The default of Selection & Anchor Display › Size.
 const DEFAULT_SIZE: u32 = 3;
 /// How many points bigger than the other selected anchors the key anchor's square is drawn.
-const KEY_ANCHOR_GROW: f32 = 2.0;
+const KEY_ANCHOR_GROW: f32 = 1.2;
 /// The gap between the key anchor's square and the frame drawn around it.
-const KEY_ANCHOR_GAP: f32 = 2.0;
+const KEY_ANCHOR_GAP: f32 = 1.2;
 /// The radius of point type's origin dot, in points.
-const ORIGIN_RADIUS: f32 = 2.5;
+const ORIGIN_RADIUS: f32 = 1.5;
 
 /// The outlines of the selected objects in one layer colour, as the `SelectionOutline` takes them.
 pub(super) struct Outlined {
@@ -147,7 +150,7 @@ pub(super) fn path_options(prefs: &Prefs) -> PathOptionsSettings {
 
 /// Points bigger (or smaller) than the default size, per step of Size.
 fn grow(prefs: &Prefs) -> f32 {
-    prefs.anchor_size.clamp(1, 7) as f32 - DEFAULT_SIZE as f32
+    (prefs.anchor_size.clamp(1, 7) as f32 - DEFAULT_SIZE as f32) * ANCHOR_SIZE_STEP
 }
 
 /// The mark rules do not apply: Halftone Preview selects its dots, whose marks would hide the art.
@@ -605,7 +608,7 @@ impl Component for SelectionDots<'_> {
         let (view, dots, style) = (space.view, self.dots, &cx.style);
         let painter = ui.content_painter(cx);
         let square = |at: Point, side: f32| Rect::from_center_size(view.to_screen(at), vec2(side, side));
-        let side = style.side + dots.grow;
+        let side = (style.side * 0.45 + dots.grow).max(1.0);
         for &(at, color) in &dots.centers {
             painter.painter.add(Shape::rect_filled(square(at, side), 0.0, color));
         }
